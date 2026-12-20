@@ -96,4 +96,4 @@ The [Windows interface](source/frontend) uses Go and Win32. The [build guide](so
 
 AirPlay PC is distributed under the [GNU General Public License v3.0](licenses/UxPlay-GPL-3.0.txt). The application code was generated with AI. UxPlay, FFmpeg, scrcpy and other dependencies retain their [respective licenses](licenses/THIRD-PARTY.txt).
 
-Created by [@hona1337](https://github.com/hona1337) in Kazakhstan. This independent project is not affiliated with Apple Inc. AirPlay is a trademark of Apple Inc.
+Created by [@hona1337](https://github.com/hona1337). This independent project is not affiliated with Apple Inc. AirPlay is a trademark of Apple Inc.
