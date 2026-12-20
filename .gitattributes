@@ -1,0 +1,10 @@
+* text=auto
+*.go text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.patch -text
+*.bmp binary
+*.ico binary
+*.png binary
+*.gz binary
+*.xz binary
