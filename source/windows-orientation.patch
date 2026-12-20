@@ -1,0 +1,104 @@
+--- a/renderers/video_renderer.c
++++ b/renderers/video_renderer.c
+@@ -24,6 +24,79 @@
+ #include <gst/app/gstappsrc.h>
+ #include "video_renderer.h"
+ #include <gst/video/videooverlay.h>
++#ifdef _WIN32
++#include <windows.h>
++#endif
++
++#ifdef _WIN32
++typedef struct {
++    GstElement *sink;
++    int width, height;
++    unsigned attempts;
++    HWND window;
++} video_window_resize;
++
++static BOOL CALLBACK find_video_window(HWND window, LPARAM data) {
++    DWORD owner;
++    GetWindowThreadProcessId(window, &owner);
++    // UxPlay runs in its own process. Its visible, unowned top-level window is the video.
++    if (owner != GetCurrentProcessId() || !IsWindowVisible(window) ||
++        GetWindow(window, GW_OWNER) || !(GetWindowLongPtrW(window, GWL_STYLE) & WS_CAPTION))
++        return TRUE;
++    ((video_window_resize *)data)->window = window;
++    return FALSE;
++}
++
++static gboolean resize_video_window(gpointer data) {
++    video_window_resize *request = data;
++    GstState state;
++    gst_element_get_state(request->sink, &state, NULL, 0);
++    if (state < GST_STATE_PAUSED) return G_SOURCE_REMOVE;
++    EnumWindows(find_video_window, (LPARAM) request);
++    HWND window = request->window;
++    if (!window) return ++request->attempts < 20 ? G_SOURCE_CONTINUE : G_SOURCE_REMOVE;
++    if (IsZoomed(window) || IsIconic(window)) return G_SOURCE_REMOVE;
++    RECT current, client;
++    MONITORINFO monitor = {sizeof(monitor)};
++    if (!GetWindowRect(window, &current) || !GetClientRect(window, &client) ||
++        !GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor))
++        return G_SOURCE_REMOVE;
++    int border_w = (current.right - current.left) - client.right;
++    int border_h = (current.bottom - current.top) - client.bottom;
++    RECT work = monitor.rcWork;
++    double scale = MIN(((work.right - work.left) * 0.78 - border_w) / request->width,
++                       ((work.bottom - work.top) * 0.78 - border_h) / request->height);
++    int width = MAX(1, (int)(request->width * scale)) + border_w;
++    int height = MAX(1, (int)(request->height * scale)) + border_h;
++    int x = CLAMP(current.left + ((current.right-current.left)-width)/2, work.left, work.right-width);
++    int y = CLAMP(current.top + ((current.bottom-current.top)-height)/2, work.top, work.bottom-height);
++    SetWindowPos(window, NULL, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
++    return G_SOURCE_REMOVE;
++}
++
++static void free_video_resize(gpointer data) {
++    video_window_resize *request = data;
++    gst_object_unref(request->sink);
++    g_free(request);
++}
++
++static GstPadProbeReturn resize_on_caps(GstPad *pad, GstPadProbeInfo *info, gpointer data) {
++    GstEvent *event = GST_PAD_PROBE_INFO_EVENT(info);
++    if (GST_EVENT_TYPE(event) == GST_EVENT_CAPS) {
++        GstCaps *caps;
++        GstVideoInfo video;
++        gst_event_parse_caps(event, &caps);
++        if (gst_video_info_from_caps(&video, caps) && video.width > 0 && video.height > 0) {
++            video_window_resize *request = g_new0(video_window_resize, 1);
++            request->sink = gst_object_ref(data);
++            request->width = video.width;
++            request->height = video.height;
++            g_timeout_add_full(G_PRIORITY_DEFAULT, 60, resize_video_window, request, free_video_resize);
++        }
++    }
++    return GST_PAD_PROBE_OK;
++}
++#endif
+ 
+ static uintptr_t external_window_handle = 0;
+ 
+@@ -437,6 +510,21 @@
+                 g_clear_error (&error);
+             }
+             g_assert (renderer_type[i]->pipeline);
++#ifdef _WIN32
++            if (getenv("AIRPLAY_PC_CONTROL") &&
++                (!strcmp(videosink, "d3d11videosink") || !strcmp(videosink, "d3dvideosink"))) {
++                char *name = g_strdup_printf("%s_%s", videosink, renderer_type[i]->codec);
++                GstElement *sink = gst_bin_get_by_name(GST_BIN(renderer_type[i]->pipeline), name);
++                g_free(name);
++                if (sink) {
++                    GstPad *pad = gst_element_get_static_pad(sink, "sink");
++                    gst_pad_add_probe(pad, GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM, resize_on_caps, sink, NULL);
++                    gst_object_unref(pad);
++                    gst_object_unref(sink);
++                }
++            }
++#endif
++
+             GstClock *clock = gst_system_clock_obtain();
+             g_object_set(clock, "clock-type", GST_CLOCK_TYPE_REALTIME, NULL);
+             gst_pipeline_use_clock(GST_PIPELINE_CAST(renderer_type[i]->pipeline), clock);

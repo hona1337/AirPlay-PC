@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="240" viewBox="0 0 340 240">
+<defs>
+<linearGradient id="metal" x2=".24" y2="1"><stop stop-color="#fafafa"/><stop offset=".34" stop-color="#a9acb4"/><stop offset=".68" stop-color="#666970"/><stop offset=".86" stop-color="#cacdd4"/><stop offset="1" stop-color="#92959b"/></linearGradient>
+<linearGradient id="display" x2=".72" y2=".96"><stop stop-color="#383b42"/><stop offset=".56" stop-color="#22242a"/><stop offset="1" stop-color="#141519"/></linearGradient>
+<linearGradient id="glass" x2=".88" y2="1"><stop stop-color="#44474e"/><stop offset=".45" stop-color="#2a2b30"/><stop offset="1" stop-color="#191a1e"/></linearGradient>
+<radialGradient id="shadow"><stop stop-opacity=".82"/><stop offset="1" stop-opacity="0"/></radialGradient>
+<radialGradient id="light"><stop stop-color="#454851" stop-opacity=".53"/><stop offset="1" stop-color="#454851" stop-opacity="0"/></radialGradient>
+<g id="cast" fill="none" stroke="#fafafa" stroke-linecap="round" stroke-width="3.6"><path d="M-14 9h-6q-4 0-4-4v-19q0-4 4-4h40q4 0 4 4V5q0 4-4 4h-6"/><path d="M0 2l14 17h-28z" fill="#fafafa" stroke-linejoin="round" stroke-width="1.6"/></g>
+</defs>
+<ellipse cx="167" cy="115" rx="168" ry="115" fill="url(#light)"/>
+<ellipse cx="149" cy="209" rx="127" ry="10" fill="url(#shadow)"/>
+<path d="M123 172C123 187 122 198 106 204H90Q87 204 87 207H201Q201 204 198 204H182C166 198 165 187 165 172" stroke="url(#metal)" stroke-width="2.4" fill="url(#display)"/>
+<rect x="19" y="18" width="250" height="157" rx="10" fill="url(#display)" stroke="url(#metal)" stroke-width="3.4"/>
+<path d="M20 157H268" fill="none" stroke="#999ca4" stroke-width="1.7"/>
+<use href="#cast" transform="translate(144 88)"/>
+<ellipse cx="271" cy="224" rx="66" ry="7" fill="url(#shadow)"/>
+<rect x="224" y="74" width="82" height="151" rx="15" fill="#121316" opacity=".74"/>
+<rect x="231" y="70" width="81" height="152" rx="14" stroke="url(#metal)" stroke-width="3.1" fill="url(#glass)"/>
+<path d="M264 79h15" stroke="#141519" stroke-width="4" stroke-linecap="round"/>
+<path d="M260 214h23" stroke="#bcbfc6" stroke-width="2" stroke-linecap="round"/>
+<use href="#cast" transform="translate(271 146) scale(.585)"/>
+</svg>

@@ -1,0 +1,185 @@
+--- a/uxplay.cpp
++++ b/uxplay.cpp
+@@ -41,6 +41,7 @@
+ 
+ #ifdef _WIN32  /*modifications for Windows compilation */
+ #include <glib.h>
++#include <gst/gst.h>
+ #include <unordered_map>
+ #include <winsock2.h>
+ #include <iphlpapi.h>
+@@ -711,6 +712,17 @@
+     return G_SOURCE_REMOVE;
+ }
+ 
++// AirPlay PC closes its stdin pipe to request a graceful receiver shutdown.
++static gboolean airplay_pc_check_stop(gpointer) {
++    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
++    if (!PeekNamedPipe(input, NULL, 0, NULL, NULL, NULL) &&
++        GetLastError() == ERROR_BROKEN_PIPE) {
++        relaunch_video = false;
++        g_main_loop_quit(gmainloop);
++    }
++    return G_SOURCE_CONTINUE;
++}
++
+ static BOOL WINAPI CtrlHandler(DWORD signal) {
+     switch (signal) {
+     case CTRL_C_EVENT:
+@@ -880,6 +892,11 @@
+ 
+ #ifdef _WIN32
+     gmainloop = loop;
++    guint control_watch = 0;
++    if (getenv("AIRPLAY_PC_CONTROL") &&
++        GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_PIPE) {
++        control_watch = g_timeout_add(100, airplay_pc_check_stop, NULL);
++    }
+ #else 
+     signal(SIGINT, SIG_DFL);
+     signal(SIGTERM, SIG_DFL);
+@@ -918,6 +935,7 @@
+     g_main_loop_run(loop);
+ 
+ #ifdef _WIN32
++    if (control_watch) g_source_remove(control_watch);
+     gmainloop = NULL;
+ #else
+     signal(SIGINT, CtrlHandler);  //switch back to non-mainloop CtrlHandler
+@@ -2727,10 +2745,8 @@
+         return password.c_str();
+     } else if  (pin_pw == 3) {
+         *len = -1;
+-    } else if  (pin_pw == 1) {
+-        *len = -2;  /* no password used because pin in used instead*/
+     } else {
+-        *len = 0; /* no authentication used */
++        *len = 0; /* PIN mode uses the separate Apple-style pairing exchange. */
+     }
+     return NULL;
+ }
+@@ -2758,6 +2774,9 @@
+     open_connections--;
+     LOGD("Open connections: %i", open_connections);
+     if (open_connections == 0) {
++#ifdef _WIN32
++        if (getenv("AIRPLAY_PC_CONTROL")) puts("AIRPLAY_PC_DISCONNECTED");
++#endif
+         remote_clock_offset = 0;
+         if (use_audio) {
+             audio_renderer_stop();
+@@ -3704,6 +3723,32 @@
+         exit (1);
+     }
+ 
++#ifdef _WIN32
++    if (getenv("AIRPLAY_PC_CONTROL")) {
++        const auto has_element = [](const char *name) {
++            GstElementFactory *factory = gst_element_factory_find(name);
++            if (!factory) return false;
++            gst_object_unref(factory);
++            return true;
++        };
++        if (!has_element("avdec_h264") || !has_element("avdec_aac")) {
++            LOGE("AirPlay PC requires the bundled H.264 and AAC decoders.");
++            exit(1);
++        }
++        if (videosink == "d3d11videosink" && !has_element(videosink.c_str())) {
++            videosink = "d3dvideosink";
++            videosink_options.clear();
++        }
++        if (audiosink == "wasapisink" && !has_element(audiosink.c_str())) {
++            audiosink = "directsoundsink";
++        }
++        if (!has_element(videosink.c_str()) || !has_element(audiosink.c_str())) {
++            LOGE("AirPlay PC could not initialize a Windows video or audio output.");
++            exit(1);
++        }
++    }
++#endif
++
+     render_logger = logger_init();
+     logger_set_callback(render_logger, log_callback, NULL);
+     logger_set_level(render_logger, log_level);
+@@ -3804,6 +3849,11 @@
+         stop_dnssd();
+         cleanup();
+     }
++#ifdef _WIN32
++    if (getenv("AIRPLAY_PC_CONTROL")) {
++        puts("AIRPLAY_PC_READY");
++    }
++#endif
+     reconnect:
+     compression_type = 0;
+     close_window = new_window_closing_behavior;
+--- a/lib/srp.c
++++ b/lib/srp.c
+@@ -31,8 +31,8 @@
+  */
+ #define APPLE_VARIANT
+ #ifdef WIN32
+-# include <Windows.h>
+-# include <Wincrypt.h>
++# include <windows.h>
++# include <wincrypt.h>
+ #else
+ # include <sys/time.h>
+ #endif
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -223,6 +223,14 @@
+     if (!method  || !url || !protocol) {
+         return;
+     }
++
++#ifdef _WIN32
++    if (getenv("AIRPLAY_PC_CONTROL")) {
++        size_t path_len = strcspn(url, "?");
++        if (path_len > 60) path_len = 60;
++        logger_log(raop->logger, LOGGER_INFO, "AirPlay: %s %.*s", method, (int) path_len, url);
++    }
++#endif
+ 
+ #define MAX_HDR_FIELDS 20
+ #define MAX_HDR_FIELD_LEN 64
+--- a/lib/raop_handlers.h
++++ b/lib/raop_handlers.h
+@@ -678,10 +678,10 @@
+                 }
+                 if (conn->authenticated) {
+                     //printf("initial authenticatication OK\n");
+-                    conn->authenticated = conn->authenticated && !strcmp(nonce_string, raop->nonce);
++                    conn->authenticated = raop->nonce && !strcmp(nonce_string, raop->nonce);
+                     if (!conn->authenticated) {
+                         logger_log(raop->logger, LOGGER_INFO, "authentication rejected (nonce mismatch) %s %s",
+-                                   nonce_string, raop->nonce);
++                                   nonce_string, raop->nonce ? raop->nonce : "(missing)");
+                     }			
+                 }
+                 if (conn->authenticated && raop->random_pw) {
+--- a/lib/pairing.c
++++ b/lib/pairing.c
+@@ -244,7 +244,10 @@
+ //#define test_digest
+ bool
+ pairing_digest_verify(const char *method, const char * authorization, const char *password) {
+-  /* RFC 2617 HTTP md5 Digest password authentication */
++    /* RFC 2617 HTTP MD5 Digest password authentication. */
++    if (!method || !authorization || !password) {
++        return false;
++    }
+     size_t authlen = strlen(authorization);
+     char *sentence = (char *) malloc(authlen + 1);
+     if (!sentence) {
+@@ -297,6 +300,10 @@
+         cnonce = get_token(&cursor, "cnonce", '\"', '\"');
+     }
+     response = get_token(&cursor, "response", '\"', '\"');
++    if (!username || !realm || !nonce || !uri || !response || (qop && (!nc || !cnonce))) {
++        free(sentence);
++        return false;
++    }
+ 
+ #ifdef test_digest
+     printf("username: [%s]  realm: [%s]\n", username, realm);

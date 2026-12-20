@@ -1,2 +1,72 @@
-# AirPlay-PC
-Lightweight AirPlay receiver for Windows. Mirror your iPhone or iPad screen wirelessly to your PC with low latency and smooth 60 FPS streaming.
+# AirPlay PC · 1.0.0 · Graphite
+
+Mirror your iPhone or Android screen on Windows 10 or 11 (x64).
+
+**GitHub Releases** · Download **AirPlay-PC-1.0.0-Graphite-Windows-x64.zip** from the v1.0.0 assets. Extract the entire folder and run `AirPlay-PC.exe`.
+
+Помощь · Help
+На главном экране или на странице Wi-Fi нажмите «? Помощь» или F1.
+Слева выберите тему. Кнопка «Назад» или Esc вернёт вас на прежний экран.
+Язык справки соответствует языку приложения. Отдельный файл Help.html открывается в браузере без интернета.
+Во время ожидания сканирования QR-кода сначала нажмите «Назад».
+
+Press F1 on the home or Wi-Fi screen. Choose a topic, then press Esc to return.
+Open Help.html for the offline guide in 14 languages.
+
+Android 11+ · QR
+1. Подключите телефон и ПК к одной локальной сети.
+2. Нажмите «По Wi-Fi» → «Подключить по QR-коду».
+3. На телефоне откройте «Для разработчиков» → «Беспроводная отладка» → «Подключить устройство с помощью QR-кода». Отсканируйте код на экране ПК.
+4. Код действует две минуты. Кнопка «Назад» прекращает ожидание. Если после сопряжения трансляция не открылась, укажите адрес и порт подключения с главной страницы беспроводной отладки.
+5. Подключайте только доверенный ПК. Выключите беспроводную отладку после сеанса. Для удаления сопряжения выберите компьютер на телефоне и нажмите «Забыть».
+
+Android 11+ · Choose Wi-Fi → Connect via QR code. Scan using Developer options → Wireless debugging → Pair device with QR code. Use a trusted PC on the same network. If mDNS discovery is unavailable, use manual pairing.
+
+
+![Graphite — макет главного окна](Graphite.png)
+
+Имя приёмника находится под иллюстрацией. Выберите качество и лимит FPS справа. После запуска приёма та же кнопка останавливает его.
+
+Дублирование экрана iPhone и Android на Windows 10 и 11 (x64). Для iPhone используется AirPlay через UxPlay, для Android — scrcpy через USB или Wi-Fi. Интерфейс доступен на 14 языках.
+
+## Выбор языка / Language
+
+В главном окне раскройте список **Русский** и выберите язык. Перезапуск не нужен. Приложение запоминает выбор для текущего пользователя Windows.
+
+Open the **Русский** dropdown at the top of the main window. Changes apply immediately. Windows and external tools may display their own diagnostic messages.
+
+Русский · English · 简体中文 · Español · Deutsch · Français · العربية · 日本語 · 한국어 · Қазақша · Türkçe · Português (BR) · Oʻzbekcha · فارسی
+
+
+**В этом репозитории — исходники.** Кнопка GitHub **Code → Download ZIP** скачивает код. Для запуска без сборки нужен отдельный Windows-релиз с `AirPlay-PC.exe` и папкой `runtime`.
+
+| Устройство | Подключение | Что понадобится |
+| --- | --- | --- |
+| iPhone | AirPlay со звуком | Телефон и ПК в одной локальной сети |
+| Android 5+ | USB | Кабель передачи данных и разрешение отладки |
+| Android 11+ | Wi-Fi | Сопряжение через беспроводную отладку |
+| Устройства с Miracast | Беспроводной дисплей | Поддержка приёма в Windows; кнопка открывает системные настройки |
+
+## Как подключиться в готовой сборке
+
+1. Распакуйте весь архив и запустите `AirPlay-PC.exe`. Оставьте `runtime` рядом с программой.
+2. **iPhone:** нажмите «Включить приём». На телефоне откройте «Пункт управления → Повтор экрана» и выберите имя приёмника. Если появится запрос, введите код с экрана ПК.
+3. **Android:** выберите «По USB» или «По Wi-Fi» и подтвердите подключение на телефоне. Трансляция работает без управления телефоном с ПК. После сеанса отключите отладку, если она больше не нужна.
+
+Для AirPlay доступны 720p, 1080p, 1440p и 4K, лимиты 30, 60 и 120 FPS. Фактическое разрешение и частоту выбирает iPhone. Режим минимальной задержки может вызвать рассинхронизацию звука. Передача звука с Android доступна с Android 11.
+
+[Подробная инструкция и устранение неполадок](README.txt) · [Сборка](source/BUILD.md) · [Сообщить о проблеме](SECURITY.md)
+
+## Для разработчиков
+
+- [`source/frontend`](source/frontend) — приложение на Go, ресурсы Win32 и манифест.
+- [`source`](source) — исходные архивы UxPlay и FFmpeg, три патча, список пакетов MSYS2 и сборщик окружения AirPlay.
+- [`licenses`](licenses) — уведомления и лицензии сторонних компонентов.
+
+## Разработка и лицензия
+
+Код самого приложения AirPlay PC полностью сгенерирован с помощью искусственного интеллекта. Он распространяется на условиях [GNU General Public License версии 3.0](licenses/UxPlay-GPL-3.0.txt).
+
+Сторонние компоненты, включая UxPlay, FFmpeg и scrcpy, сохраняют собственные лицензии. Подробности — в [списке сторонних компонентов](licenses/THIRD-PARTY.txt).
+
+AirPlay PC — независимый проект, не связанный с Apple. AirPlay — товарный знак Apple Inc.

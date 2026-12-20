@@ -1,0 +1,77 @@
+--- a/renderers/video_renderer.c
++++ b/renderers/video_renderer.c
+@@ -26,9 +26,49 @@
+ #include <gst/video/videooverlay.h>
+ #ifdef _WIN32
+ #include <windows.h>
++#include <stdio.h>
+ #endif
+ 
+ #ifdef _WIN32
++typedef struct {
++    const char *stage;
++    gint64 since;
++    unsigned frames;
++} fps_sample;
++
++static GstPadProbeReturn count_video_frames(GstPad *pad, GstPadProbeInfo *info, gpointer data) {
++    fps_sample *sample = data;
++    GstBuffer *buffer = GST_PAD_PROBE_INFO_BUFFER(info);
++    if (GST_BUFFER_FLAG_IS_SET(buffer, GST_BUFFER_FLAG_HEADER) ||
++        GST_BUFFER_FLAG_IS_SET(buffer, GST_BUFFER_FLAG_DECODE_ONLY))
++        return GST_PAD_PROBE_OK;
++    gint64 now = g_get_monotonic_time();
++    if (!sample->since) {
++        sample->since = now;
++        return GST_PAD_PROBE_OK;
++    }
++    sample->frames++;
++    gint64 elapsed = now - sample->since;
++    if (elapsed >= G_USEC_PER_SEC) {
++        unsigned fps = (unsigned)((sample->frames * (guint64)G_USEC_PER_SEC + elapsed / 2) / elapsed);
++        printf("AIRPLAY_PC_FPS_%s %u\n", sample->stage, fps);
++        fflush(stdout);
++        sample->since = now;
++        sample->frames = 0;
++    }
++    return GST_PAD_PROBE_OK;
++}
++
++static void observe_video_fps(GstElement *element, const char *stage) {
++    if (!element) return;
++    GstPad *pad = gst_element_get_static_pad(element, "sink");
++    if (!pad) return;
++    fps_sample *sample = g_new0(fps_sample, 1);
++    sample->stage = stage;
++    gst_pad_add_probe(pad, GST_PAD_PROBE_TYPE_BUFFER, count_video_frames, sample, g_free);
++    gst_object_unref(pad);
++}
++
+ typedef struct {
+     GstElement *sink;
+     int width, height;
+@@ -455,6 +495,10 @@
+                 g_string_append(launch, " ! ");
+                 if (!rtp) {
+                     g_string_append(launch, decoder);
++#ifdef _WIN32
++                    if (getenv("AIRPLAY_PC_CONTROL") && !strcmp(decoder, "avdec_h264"))
++                        g_string_append(launch, " name=airplay_decoder");
++#endif
+                 } else {
+                     g_string_append(launch, "rtph264pay ");
+                     g_string_append(launch, rtp_pipeline);
+@@ -516,7 +560,13 @@
+                 char *name = g_strdup_printf("%s_%s", videosink, renderer_type[i]->codec);
+                 GstElement *sink = gst_bin_get_by_name(GST_BIN(renderer_type[i]->pipeline), name);
+                 g_free(name);
++                GstElement *video_decoder = gst_bin_get_by_name(GST_BIN(renderer_type[i]->pipeline), "airplay_decoder");
++                if (video_decoder) {
++                    observe_video_fps(video_decoder, "INPUT");
++                    gst_object_unref(video_decoder);
++                }
+                 if (sink) {
++                    observe_video_fps(sink, "OUTPUT");
+                     GstPad *pad = gst_element_get_static_pad(sink, "sink");
+                     gst_pad_add_probe(pad, GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM, resize_on_caps, sink, NULL);
+                     gst_object_unref(pad);

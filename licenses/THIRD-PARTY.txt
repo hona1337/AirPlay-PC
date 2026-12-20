@@ -1,0 +1,33 @@
+AirPlay PC third-party notices. The Git source package does not contain the Windows runtime binaries.
+
+UxPlay 1.74, commit dcbeb072d537521037d9a3f99e9ce00cf0a93b71, GPL-3.0-or-later.
+Copyright notices and the complete upstream source are in ../source/UxPlay-dcbeb072.tar.gz.
+The local modifications are in ../source/uxplay-control.patch, ../source/windows-orientation.patch
+and ../source/windows-fps.patch. Build instructions are in ../source/BUILD.md.
+https://github.com/FDH2/UxPlay/tree/dcbeb072d537521037d9a3f99e9ce00cf0a93b71
+
+FFmpeg 9.1, configured under LGPL-2.1-or-later. The complete upstream source is in
+../source/ffmpeg-9.1.tar.xz. See ../source/BUILD.md for the exact build configuration.
+https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+
+GStreamer and the supplied GStreamer plugins are from MSYS2 UCRT64, licensed LGPL-2.1-or-later.
+The exact packages, runtime libraries, licenses and corresponding source download URLs for
+GStreamer and the other MSYS2 components are in ../source/msys2-packages.json.
+
+LLVM-MinGW 20261202 supplies the toolchain and LLVM libunwind. See LLVM-LICENSE.txt.
+https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202
+
+Go 1.27.5 supplies the Go runtime and standard library for AirPlay-PC.exe.
+https://go.googlesource.com/go/+/refs/tags/go1.27.5
+
+Android support uses scrcpy 5.0.1 (Apache-2.0, see android-Apache-2.0.txt) and ADB.
+https://github.com/Genymobile/scrcpy
+https://developer.android.com/tools/adb
+The original Windows Android directory also contained SDL3, libusb and separate
+FFmpeg DLLs. Its versions and build options are not established by the AirPlay
+FFmpeg configuration above. Consult the actual distributors' notices for those files.
+https://github.com/libsdl-org/SDL
+https://github.com/libusb/libusb
+Open Sans notices from the original package are in OpenSans.txt.
+
+QR encoding: github.com/skip2/go-qrcode da1b6568686e, MIT. See go-qrcode.txt.
