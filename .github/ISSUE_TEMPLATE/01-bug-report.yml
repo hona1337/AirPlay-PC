@@ -1,0 +1,75 @@
+name: Bug report
+description: Report a connection, playback, startup or interface problem.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/hona1337/AirPlay-PC/issues) first. This report is public.
+        For security issues, follow the [security policy](https://github.com/hona1337/AirPlay-PC/security/policy) instead.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - iPhone via AirPlay
+        - Android via USB
+        - Android via Wi-Fi (QR code)
+        - Android via Wi-Fi (manual pairing)
+        - Miracast shortcut
+        - Download or startup
+        - Interface, translation or help
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: AirPlay PC version
+      description: Check the ZIP filename or release page.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model and OS version
+      description: Leave blank if the problem occurs before connecting a phone.
+      placeholder: OnePlus 8, Android 13
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the settings you selected and the last step that worked.
+      placeholder: |
+        1. Select Via Wi-Fi.
+        2. Choose Connect via QR code.
+        3. Scan the code from Wireless debugging.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include the exact error message if available. Remove private details.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional screenshot or short log excerpt
+      description: Remove QR codes, PINs, IP addresses, device identifiers and notifications. Do not upload full session logs.
